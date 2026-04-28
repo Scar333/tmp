@@ -29,46 +29,23 @@ DB_COLUMNS = [
 
 
 def fetch_filtered_data(connection, table_name: str, filters: ReportFilters) -> pd.DataFrame:
-    # Подготовка параметров project и owner
-    # Если None - значит выбрать все, иначе фильтр по значениям
-    if filters.project is None:
-        projects_clause = sql.Literal("TRUE")  # Выбираем все проекты
-        projects_param = None
-    else:
-        projects_clause = sql.SQL("project = %(project)s")
-        projects_param = [filters.project]  # Оборачиваем в список для передачи как ARRAY[TEXT]
+    query = sql.SQL(
+        """
+        SELECT {fields}
+        FROM {table_name}
+        WHERE project = %(project)s
+          AND activity_type = %(activity_type)s
+          AND owner = %(owner)s
+          AND created_on::date >= %(created_from)s
+          AND updated_on::date <= %(updated_to)s
+        ORDER BY created_on, id
+        """
+    ).format(
+        fields=sql.SQL(", ").join(map(sql.Identifier, DB_COLUMNS)),
+        table_name=sql.Identifier(table_name),
+    )
 
-    if filters.owner is None or filters.owner == "Все":
-        owners_clause = sql.Literal("TRUE")  # Выбираем всех owner
-        owners_param = None
-    else:
-        owners_clause = sql.SQL("owner = %(owner)s")
-        owners_param = [filters.owner]  # Оборачиваем в список для передачи как ARRAY[TEXT]
-
-    query_parts = [
-        "SELECT {fields}",
-        "FROM {table_name}",
-        "WHERE 1=1",  # Начинать с условием всегда истины
-    ]
-
-    conditions = []
-    if filters.project is not None:
-        conditions.append(projects_clause)
-    if filters.owner is not None:
-        conditions.append(owners_clause)
-    conditions.append("activity_type = %(activity_type)s")
-    conditions.append("created_on::date >= %(created_from)s")
-    conditions.append("updated_on::date <= %(updated_to)s")
-
-    query = sql.SQL(" \n ".join(query_parts) + " \n AND ".join(conditions))
-
-    params = {
-        "projects": projects_param,
-        "owners": owners_param,
-        "activity_type": filters.activity_type,
-        "created_from": filters.created_from,
-        "updated_to": filters.updated_to,
-    }
+    params = asdict(filters)
     with connection.cursor() as cursor:
         cursor.execute(query, params)
         rows = cursor.fetchall()

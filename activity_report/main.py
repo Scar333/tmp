@@ -8,19 +8,15 @@ from activity_report.report_data import build_summary
 from activity_report.repository import fetch_filtered_data
 
 
-def build_activity_report(
-    table_name: str,
-    filters: ReportFilters,
-    save_to_path: None | Path = None,
-) -> bytes:
+def build_activity_report(request: ReportRequest) -> None:
     pg_config = load_postgres_config()
     with get_connection(pg_config) as connection:
-        df = fetch_filtered_data(connection, table_name, filters)
+        df = fetch_filtered_data(connection, request.table_name, request.filters)
 
     summary = build_summary(
         df=df,
-        start_date=filters.created_from,
-        end_date=filters.updated_to,
+        start_date=request.filters.created_from,
+        end_date=request.filters.updated_to,
     )
-    return write_workbook(save_to_path=save_to_path, source_df=df, summary=summary)
+    write_workbook(output_path=request.output_path, source_df=df, summary=summary)
 

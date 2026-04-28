@@ -139,10 +139,10 @@ def _prepare_success_sheet_data(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def write_workbook(
-    save_to_path: None | Path = None,
-    source_df: pd.DataFrame | None = None,
-    summary: ReportSummary | None = None,
-) -> bytes:
+    output_path: Path,
+    source_df: pd.DataFrame,
+    summary: ReportSummary,
+) -> None:
     wb = Workbook()
     ws_report = wb.active
     _write_report_sheet(ws_report, summary)
@@ -156,21 +156,6 @@ def write_workbook(
     ws_raw = wb.create_sheet("Вся выгрузка")
     _write_dataframe(ws_raw, source_df)
 
-    if save_to_path is not None:
-        from datetime import datetime
-        filename = f"report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
-        if save_to_path.suffix != ".xlsx":
-            save_to_path = Path(save_to_path.parent / filename)
-        else:
-            save_to_path.name = filename
-        save_to_path.parent.mkdir(parents=True, exist_ok=True)
-        wb.save(save_to_path)
-        excel_bytes = open(save_to_path, "rb").read()
-    else:
-        from io import BytesIO
-        output_buffer = BytesIO()
-        wb.save(output_buffer)
-        output_buffer.seek(0)
-        excel_bytes = output_buffer.getvalue()
-    return excel_bytes
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    wb.save(output_path)
 

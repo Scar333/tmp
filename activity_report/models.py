@@ -7,9 +7,9 @@ from pathlib import Path
 
 @dataclass(slots=True)
 class ReportFilters:
-    project: None | str | list[str]
+    project: str
     activity_type: str
-    owner: None | str | list[str]
+    owner: str
     created_from: date
     updated_to: date
 
